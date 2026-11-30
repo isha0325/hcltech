@@ -13,6 +13,18 @@ export function validateQuality(
   const t = rule.qualityThresholds;
   const failures: string[] = [];
   const warnings: string[] = [];
+  const lowResolution = Math.max(quality.width, quality.height) < Math.max(t.minWidthPx, t.minHeightPx)
+    || Math.min(quality.width, quality.height) < Math.min(t.minWidthPx, t.minHeightPx);
+  const details = {
+    blurScore: quality.blurScore, brightness: quality.brightness, contrast: quality.contrast,
+    width: quality.width, height: quality.height,
+    blur: quality.blurScore < t.minBlurVariance ? (quality.isReadable ? 'WARNING' : 'FAIL') : 'PASS',
+    exposure: quality.brightness < t.minBrightness || quality.brightness > t.maxBrightness ? 'WARNING' : 'PASS',
+    contrastCheck: (quality.isLowContrast ?? quality.issues.some(issue => /low contrast/i.test(issue))) ? 'FAIL' : 'PASS',
+    resolution: lowResolution ? 'FAIL' : 'PASS',
+    cropping: quality.isCropped ? 'FAIL' : 'PASS',
+    instructions: quality.improvementTips,
+  };
 
   if (!quality.isReadable) {
     failures.push('Document text is unreadable');
@@ -29,7 +41,7 @@ export function validateQuality(
   } else if (quality.brightness > t.maxBrightness) {
     warnings.push('Image is overexposed / has glare');
   }
-  if (quality.width < t.minWidthPx || quality.height < t.minHeightPx) {
+  if (lowResolution) {
     failures.push(`Resolution too low (${quality.width}x${quality.height}px)`);
   }
   if (quality.isCropped) {
@@ -51,7 +63,7 @@ export function validateQuality(
       message: failures.concat(warnings).join('; '),
       remediation:
         'Retake or rescan the document in bright, even lighting on a flat surface with all four corners visible.',
-      details: { blurScore: quality.blurScore, brightness: quality.brightness, width: quality.width, height: quality.height },
+      details,
     };
   }
 
@@ -63,7 +75,7 @@ export function validateQuality(
       maxScore,
       message: warnings.join('; '),
       remediation: 'Consider uploading a clearer, evenly lit image for faster verification.',
-      details: { blurScore: quality.blurScore, brightness: quality.brightness },
+      details,
     };
   }
 
@@ -73,6 +85,6 @@ export function validateQuality(
     score: maxScore,
     maxScore,
     message: 'Image quality, lighting, resolution, and framing look good.',
-    details: { blurScore: quality.blurScore, brightness: quality.brightness },
+    details,
   };
 }

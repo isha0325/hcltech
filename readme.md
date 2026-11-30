@@ -51,7 +51,7 @@ Each submission receives a **Document Readiness Score** (`Accepted`, `Review`, o
 | Image Quality & OCR Service (Without AI) | Python, OpenCV (Laplacian Blur, Brightness, Contrast, Dimensions), Tesseract OCR | `ai-service/` |
 | Wrong Document Detection (AI-Powered) | Gemini Vision API (Category Identification & Mismatch Explanation) | `backend/src/services/gemini-vision.service.ts` |
 | Database & File Storage | Supabase (PostgreSQL + Storage) | `database/`, `backend/src/config/supabase.ts` |
-| Authentication | Clerk | `frontend/middleware.ts`, `backend/src/middleware/auth.middleware.ts` |
+| Authentication | Clerk | `frontend/src/middleware.ts`, `backend/src/middleware/auth.middleware.ts` |
 | Containerization | Docker Compose | `docker-compose.yml` |
 
 ---

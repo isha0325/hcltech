@@ -21,6 +21,8 @@ export interface ImageQualityMetrics {
   height: number;
   isCropped: boolean;
   isReadable: boolean;
+  isLowContrast?: boolean;
+  improvementTips?: string[];
   issues: string[];
 }
 

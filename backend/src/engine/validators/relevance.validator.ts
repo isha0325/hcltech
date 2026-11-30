@@ -20,10 +20,18 @@ export function validateRelevance(
     };
   }
 
-  const normalizedDetected = gemini.detectedDocumentType.trim().toLowerCase();
+  const normalize = (value: string) => value.trim().toLowerCase().replace(/[_-]+/g, ' ');
+  const normalizedDetected = normalize(gemini.detectedDocumentType);
+  if (normalizedDetected === 'unknown' || gemini.relevanceConfidence < 0.7) {
+    return {
+      name: 'relevance', status: 'warning', score: Math.round(maxScore * 0.7), maxScore,
+      message: 'The document category needs manual confirmation.',
+      details: { detectedDocumentType: gemini.detectedDocumentType, relevanceConfidence: gemini.relevanceConfidence },
+    };
+  }
   const subtypeMatch =
     rule.acceptedSubtypes.length === 0 ||
-    rule.acceptedSubtypes.some((sub) => normalizedDetected.includes(sub.toLowerCase()));
+    rule.acceptedSubtypes.some((sub) => normalizedDetected.includes(normalize(sub)));
 
   if (!gemini.matchesRequestedCategory || !subtypeMatch) {
     return {
@@ -33,20 +41,6 @@ export function validateRelevance(
       maxScore,
       message: `Uploaded document appears to be "${gemini.detectedDocumentType}", which is not accepted for "${rule.displayName}".`,
       remediation: `Please upload a valid ${rule.displayName} (accepted: ${rule.acceptedSubtypes.join(', ') || rule.displayName}).`,
-      details: {
-        detectedDocumentType: gemini.detectedDocumentType,
-        relevanceConfidence: gemini.relevanceConfidence,
-      },
-    };
-  }
-
-  if (gemini.relevanceConfidence < 0.7) {
-    return {
-      name: 'relevance',
-      status: 'warning',
-      score: Math.round(maxScore * 0.7),
-      maxScore,
-      message: `Document resembles ${rule.displayName} (${Math.round(gemini.relevanceConfidence * 100)}% confidence).`,
       details: {
         detectedDocumentType: gemini.detectedDocumentType,
         relevanceConfidence: gemini.relevanceConfidence,

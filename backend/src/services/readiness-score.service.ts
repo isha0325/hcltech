@@ -26,7 +26,8 @@ export function computeReadinessScore(
   let status: VerificationStatus;
   if (hasHardFail || readinessScore < 50) {
     status = 'rejected';
-  } else if (hasSuspiciousFlag || readinessScore < 85) {
+  } else if (hasSuspiciousFlag || readinessScore < 85 ||
+    checks.some(check => check.name === 'relevance' && check.status === 'warning')) {
     status = 'review';
   } else {
     status = 'accepted';

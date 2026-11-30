@@ -114,7 +114,7 @@ export function useDocumentUpload(getToken?: () => Promise<string | null>) {
             stage: "quality_check",
             uploadPercent: 100,
             message:
-              "Running OpenCV image quality, Tesseract OCR, and Gemini Vision classification on the backend...",
+              "Loading the completed verification report...",
             isIndeterminateBackendWait: true,
           },
         }));
@@ -166,7 +166,7 @@ export function useDocumentUpload(getToken?: () => Promise<string | null>) {
         progress: {
           stage: "quality_check",
           uploadPercent: 100,
-          message: "Re-running backend verification checks...",
+          message: "Retrieving the verification report...",
           isIndeterminateBackendWait: true,
         },
       }));

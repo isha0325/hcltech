@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { RedirectToSignIn, useAuth } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
 import {
   ShieldCheck,
@@ -69,6 +70,12 @@ interface AppShellProps {
   children: React.ReactNode;
   clerkEnabled: boolean;
   userSlot?: React.ReactNode;
+}
+
+function RequireSession({ children }: { children: React.ReactNode }) {
+  const { isLoaded, isSignedIn, sessionId } = useAuth();
+  if (!isLoaded) return null;
+  return isSignedIn ? <React.Fragment key={sessionId}>{children}</React.Fragment> : <RedirectToSignIn />;
 }
 
 export function AppShell({ children, clerkEnabled, userSlot }: AppShellProps) {
@@ -159,7 +166,7 @@ export function AppShell({ children, clerkEnabled, userSlot }: AppShellProps) {
     </div>
   );
 
-  return (
+  const shell = (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-slate-200 bg-white">
@@ -281,4 +288,5 @@ export function AppShell({ children, clerkEnabled, userSlot }: AppShellProps) {
       </div>
     </div>
   );
+  return clerkEnabled ? <RequireSession>{shell}</RequireSession> : shell;
 }

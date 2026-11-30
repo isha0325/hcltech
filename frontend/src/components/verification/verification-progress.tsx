@@ -41,7 +41,7 @@ const PIPELINE_STAGES = [
   {
     id: "classification",
     label: "Document Classification",
-    sublabel: "Gemini Vision category match",
+    sublabel: "Document category match",
     icon: Sparkles,
   },
   {

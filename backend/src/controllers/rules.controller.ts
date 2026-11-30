@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { getSupabaseClient } from '../config/supabase';
 import { AppError } from '../middleware/error.middleware';
+import type { DynamicRule } from '../types/rules.types';
 import {
   getActiveRuleForCategory,
   listAllRules,
@@ -42,6 +43,14 @@ const upsertRuleSchema = z.object({
     .optional(),
 });
 
+function ruleForEditor(rule: DynamicRule) {
+  return { ...rule, categoryLabel: rule.displayName, definition: {
+    ...rule, qualityThresholds: { ...rule.qualityThresholds,
+      minResolutionWidth: rule.qualityThresholds.minWidthPx,
+      minResolutionHeight: rule.qualityThresholds.minHeightPx },
+  } };
+}
+
 export async function getRules(
   req: Request,
   res: Response,
@@ -51,7 +60,7 @@ export async function getRules(
     const isAdmin = req.user?.role === 'admin' || req.user?.role === 'reviewer';
     const includeInactive = isAdmin && req.query.includeInactive === 'true';
     const rules = await listAllRules(includeInactive);
-    res.status(200).json({ success: true, rules, data: rules });
+    res.status(200).json({ success: true, rules: rules.map(ruleForEditor), data: rules });
   } catch (err) {
     next(err);
   }
@@ -118,7 +127,7 @@ export async function saveRule(
       { ...parsed.data, category: targetCategory },
       req.user!.userId
     );
-    res.status(200).json({ success: true, data: updated, ...updated });
+    res.status(200).json({ success: true, data: updated, ...ruleForEditor(updated) });
   } catch (err) {
     next(err);
   }

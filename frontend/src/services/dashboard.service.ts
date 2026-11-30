@@ -23,7 +23,7 @@ export async function getDynamicRules(
     return mockStore.getRules();
   }
 
-  const res = await apiRequest<RulesListResponse | VerificationRule[]>("/rules", {
+  const res = await apiRequest<RulesListResponse | VerificationRule[]>("/rules?includeInactive=true", {
     token,
   });
   return Array.isArray(res) ? res : res.rules ?? [];

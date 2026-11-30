@@ -31,7 +31,7 @@ export async function requireAuth(
     const authHeader = req.header('authorization');
     const hasBearerToken = Boolean(authHeader && authHeader.startsWith('Bearer '));
 
-    if (!hasBearerToken && env.NODE_ENV === 'development') {
+    if (!hasBearerToken && env.NODE_ENV === 'development' && !env.CLERK_SECRET_KEY) {
       const devUserId = req.header('x-dev-user-id');
       if (devUserId) {
         const rawRole = (req.header('x-dev-role') || 'customer').toLowerCase();
@@ -90,7 +90,6 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction): 
   }
 
   if (
-    env.NODE_ENV !== 'development' &&
     req.user.role !== 'admin' &&
     req.user.role !== 'reviewer'
   ) {

@@ -7,7 +7,11 @@ import {
 
 function parseDateSafe(raw?: string | null): Date | null {
   if (!raw) return null;
-  const parsed = new Date(raw);
+  const numeric = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(raw.trim());
+  const iso = numeric ? `${numeric[3]}-${numeric[2].padStart(2, '0')}-${numeric[1].padStart(2, '0')}` : raw.trim();
+  const parsed = new Date(iso);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso) &&
+      (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== iso)) return null;
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
@@ -20,21 +24,21 @@ export function validateValidity(
   rule: DynamicRule
 ): CheckResult {
   const maxScore = rule.weights.validity;
-  const now = new Date();
+  const now = new Date(new Date().toISOString().slice(0, 10));
 
   const expiryRaw = gemini?.extractedFields.expiryDate ?? null;
-  const issueRaw = gemini?.extractedFields.issueDate ?? cvOcr.ocr.extractedDates[0] ?? null;
+  const issueRaw = gemini?.extractedFields.issueDate ?? null;
 
   const expiryDate = parseDateSafe(expiryRaw);
   const issueDate = parseDateSafe(issueRaw);
 
-  if (rule.requiresExpiryDate && !expiryDate) {
+  if ((rule.requiresExpiryDate || expiryRaw) && !expiryDate) {
     return {
       name: 'validity',
       status: 'warning',
       score: Math.round(maxScore * 0.4),
       maxScore,
-      message: 'Expiry date is required for this document but could not be clearly read.',
+      message: 'The document expiry date could not be verified.',
       remediation: 'Ensure the expiry date on the document is clearly visible and uncropped.',
     };
   }
@@ -52,7 +56,7 @@ export function validateValidity(
   }
 
   if (rule.validityMaxAgeDays !== null) {
-    if (!issueDate) {
+    if (!issueDate || issueDate > now) {
       return {
         name: 'validity',
         status: 'warning',

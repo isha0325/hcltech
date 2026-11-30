@@ -59,7 +59,7 @@ export default function DocumentVerificationDetailPage() {
 
       {result && !isLoading && (
         <div className="space-y-6">
-          <ReadinessScoreCard result={result} onRetry={refetch} />
+          <ReadinessScoreCard result={result} />
           <CheckBreakdown result={result} />
           <CorrectionAssistant result={result} />
         </div>

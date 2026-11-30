@@ -31,7 +31,7 @@ function normalizeVerificationPayload(
   const requestedCat = String(rawClass.requestedCategory ?? source.category ?? "Unknown");
   const detectedCat = String(rawClass.detectedCategory ?? "Unknown");
   const classMatches =
-    typeof rawClass.matches === "boolean"
+    rawClass.status === "WARNING" || rawClass.matches === null ? null : typeof rawClass.matches === "boolean"
       ? rawClass.matches
       : requestedCat.toLowerCase() === detectedCat.toLowerCase();
 

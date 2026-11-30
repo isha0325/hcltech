@@ -50,7 +50,7 @@ export default function OnboardingUploadPage() {
           Upload &amp; Verify Document
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Run pre-submission checks for category match (Gemini Vision), image quality (OpenCV), and mandatory fields/expiry (Tesseract OCR + rules).
+          Check the document category, image quality, required fields, and expiry before submission.
         </p>
       </div>
 
@@ -128,8 +128,8 @@ export default function OnboardingUploadPage() {
             result={result}
             onReupload={handleReupload}
             onRetry={
-              lastDocumentId
-                ? () => retryVerification(lastDocumentId)
+              file && category
+                ? () => submitAndVerify(file, category)
                 : undefined
             }
             isRetrying={isVerifying}

@@ -63,7 +63,7 @@ export function CheckBreakdown({ result }: CheckBreakdownProps) {
               <div>
                 <CardTitle className="text-sm">Wrong Document Detection</CardTitle>
                 <CardDescription className="text-xs">
-                  AI-Powered &middot; Gemini Vision
+                  AI document classification
                 </CardDescription>
               </div>
             </div>
@@ -88,12 +88,12 @@ export function CheckBreakdown({ result }: CheckBreakdownProps) {
               <span className="text-slate-500">Category Match</span>
               <span
                 className={
-                  documentClassification.matches
+                  documentClassification.status === "WARNING" ? "font-semibold text-amber-700" : documentClassification.matches
                     ? "font-semibold text-emerald-700"
                     : "font-semibold text-red-700"
                 }
               >
-                {documentClassification.matches ? "Matched" : "Mismatch"}
+                {documentClassification.status === "WARNING" ? "Unverified" : documentClassification.matches ? "Matched" : "Mismatch"}
               </span>
             </div>
             {typeof documentClassification.confidence === "number" && (
@@ -207,7 +207,7 @@ export function CheckBreakdown({ result }: CheckBreakdownProps) {
                     : "secondary"
                 }
               >
-                {informationValidation.expiryStatus}
+                {informationValidation.expiryStatus.replaceAll("_", " ")}
               </Badge>
             </div>
             {informationValidation.expiryDate && (
@@ -220,6 +220,9 @@ export function CheckBreakdown({ result }: CheckBreakdownProps) {
             )}
           </div>
 
+          {informationValidation.status !== "PASS" && informationValidation.message && (
+            <p className="text-xs leading-relaxed text-slate-600">{informationValidation.message}</p>
+          )}
           {informationValidation.missingFields.length > 0 && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-2.5">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-red-800">

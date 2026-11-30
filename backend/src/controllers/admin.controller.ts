@@ -35,7 +35,7 @@ export async function getDashboardStats(
     let rejectedCount = 0;
     const completedCategories = new Set<string>();
 
-    const recentActivity = rows.slice(0, 10).map((doc: Record<string, unknown>) => {
+    const activity = rows.map((doc: Record<string, unknown>) => {
       const results = Array.isArray(doc.verification_results)
         ? (doc.verification_results as Array<Record<string, unknown>>)
         : [];
@@ -89,7 +89,7 @@ export async function getDashboardStats(
       onboardingProgressPercent,
       requiredCategoriesCount,
       completedCategoriesCount,
-      recentActivity,
+      recentActivity: activity.slice(0, 10),
     });
   } catch (err) {
     next(err);
@@ -115,8 +115,16 @@ export async function getReviewQueue(
       throw new AppError(500, 'REVIEW_QUEUE_FETCH_FAILED', `Failed to load review queue: ${error.message}`);
     }
 
-    const items = data ?? [];
-    res.status(200).json({ success: true, items, data: items });
+    const items = (data ?? []).map(row => {
+      const doc = Array.isArray(row.documents) ? row.documents[0] : row.documents;
+      return {
+        reviewId: row.document_id, documentId: row.document_id, verificationId: row.id,
+        fileName: doc?.original_filename, category: doc?.category, submittedAt: row.evaluated_at,
+        readinessScore: row.readiness_score, status: 'REVIEW',
+        warnings: Array.isArray(row.checks) ? row.checks.filter(check => check.status !== 'pass').map(check => check.message) : [],
+      };
+    });
+    res.status(200).json({ success: true, items, data });
   } catch (err) {
     next(err);
   }

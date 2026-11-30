@@ -82,13 +82,23 @@ export async function verifyUploadedDocument(
   const documentId = String(docRow.id);
 
   let gemini: GeminiVisionAnalysis | null = null;
-  if (cvOcr.quality.isReadable) {
+  let geminiFailureReason: string | null = null;
+  const canRunVisionAi =
+    cvOcr.quality.isReadable ||
+    (cvOcr.quality.width >= 200 &&
+      cvOcr.quality.height >= 200 &&
+      cvOcr.quality.blurScore >= 20);
+
+  if (canRunVisionAi) {
     try {
       gemini = await analyzeDocumentWithGemini(input.fileBuffer, input.mimeType, rule, cvOcr);
     } catch (error) {
-      console.warn('Gemini Vision failed; falling back to manual review mode:', error);
+      geminiFailureReason = 'Automatic classification is unavailable.';
+      console.warn('Vision classification failed:', error instanceof Error ? error.name + ' ' + (error as { code?: string }).code : 'Unknown error');
       gemini = null;
     }
+  } else {
+    geminiFailureReason = 'Skipped AI category check because image is severely unreadable';
   }
 
   const { checks, hasHardFail, hasSuspiciousFlag } = evaluateDocumentRules(
@@ -97,6 +107,13 @@ export async function verifyUploadedDocument(
     rule,
     isDuplicateFile
   );
+
+  if (geminiFailureReason) {
+    const relCheck = checks.find((c) => c.name === 'relevance');
+    if (relCheck && relCheck.status === 'warning') {
+      relCheck.message = `${relCheck.message} (${geminiFailureReason})`;
+    }
+  }
 
   const { readinessScore, status } = computeReadinessScore(
     checks,

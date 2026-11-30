@@ -63,7 +63,10 @@ export function ReadinessScoreCard({
       label: "REJECTED",
       title: "Action Required Before Submission",
       description:
-        "Score below 50 or a critical hard-fail (blur, wrong document category, or expired validity). Please fix and re-upload.",
+        result.checks.imageQuality.status === "FAIL" ? "The image failed the quality check. Follow the image guidance below and upload a clearer copy." :
+        result.checks.documentClassification.status === "FAIL" ? "The document does not match the requested category. Check the category and upload the correct document." :
+        result.checks.informationValidation.dateValidation === "FAIL" ? "The document failed its validity check. Review the dates below and upload a current document." :
+        `The readiness score is ${score}/100. Review the flagged checks before re-uploading.`,
       badgeVariant: "destructive" as const,
       borderClass: "border-red-200",
       bgAccent: "bg-red-50/70",

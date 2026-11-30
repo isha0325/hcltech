@@ -23,6 +23,10 @@ export function formatVerificationForFrontend(
   const relevanceDetails = (relevance?.details ?? {}) as Record<string, unknown>;
   const completenessDetails = (completeness?.details ?? {}) as Record<string, unknown>;
   const qualityDetails = (quality?.details ?? {}) as Record<string, unknown>;
+  // Older saved reports have only a summary. Match explicit failure wording
+  // so a passing summary mentioning "resolution" does not become a failure.
+  const summary = quality?.status === 'pass' ? '' : quality?.message.toLowerCase() ?? '';
+  const validityDetails = validity?.details ?? {};
 
   const guidanceItems = report.checks
     .filter((c) => c.status !== 'pass')
@@ -56,8 +60,10 @@ export function formatVerificationForFrontend(
       documentClassification: {
         status: toOutcome(relevance?.status ?? 'warning'),
         requestedCategory: report.category,
-        detectedCategory: String(relevanceDetails.detectedDocumentType ?? report.category),
-        matches: relevance?.status !== 'fail',
+        detectedCategory: String(
+          relevanceDetails.detectedDocumentType ?? 'Unverified (Manual Review)'
+        ),
+        matches: relevance?.status === 'pass' ? true : relevance?.status === 'fail' ? false : null,
         confidence:
           typeof relevanceDetails.relevanceConfidence === 'number'
             ? relevanceDetails.relevanceConfidence
@@ -66,17 +72,15 @@ export function formatVerificationForFrontend(
       },
       imageQuality: {
         status: toOutcome(quality?.status ?? 'pass'),
-        blur: quality?.message.toLowerCase().includes('blur') ? 'FAIL' : 'PASS',
-        brightness: quality?.message.toLowerCase().includes('dark') ||
-          quality?.message.toLowerCase().includes('glare')
-          ? 'WARNING'
-          : 'PASS',
-        contrast: 'PASS',
-        resolution: quality?.message.toLowerCase().includes('resolution') ? 'FAIL' : 'PASS',
-        cropping: quality?.message.toLowerCase().includes('cropped') ? 'FAIL' : 'PASS',
+        blur: qualityDetails.blur ?? (/blurry/.test(summary) ? toOutcome(quality!.status) : 'PASS'),
+        brightness: qualityDetails.exposure ?? (/too dark|overexposed|glare/.test(summary) ? 'WARNING' : 'PASS'),
+        contrast: qualityDetails.contrastCheck ?? (/low contrast/.test(summary) ? 'FAIL' : 'PASS'),
+        resolution: qualityDetails.resolution ?? (/resolution too low|low resolution/.test(summary) ? 'FAIL' : 'PASS'),
+        cropping: qualityDetails.cropping ?? (/edges.*cropped/.test(summary) ? 'FAIL' : 'PASS'),
         metrics: qualityDetails,
         message: quality?.message ?? '',
-        instructions: quality?.remediation ? [quality.remediation] : [],
+        instructions: Array.isArray(qualityDetails.instructions) && qualityDetails.instructions.length
+          ? qualityDetails.instructions : quality?.remediation ? [quality.remediation] : [],
       },
       informationValidation: {
         status: toOutcome(
@@ -95,7 +99,10 @@ export function formatVerificationForFrontend(
           ? completenessDetails.missing
           : [],
         dateValidation: toOutcome(validity?.status ?? 'pass'),
-        expiryStatus: validity?.status === 'fail' ? 'EXPIRED' : 'VALID',
+        expiryStatus: validityDetails.expiryStatus ??
+          (validity?.status === 'fail' && validityDetails.expiryDate ? 'EXPIRED' :
+            validity?.status === 'pass' && validityDetails.expiryDate ? 'VALID' :
+            validity?.status === 'pass' ? 'NOT_APPLICABLE' : 'UNKNOWN'),
         issueDate: report.extractedFields.issueDate ?? null,
         expiryDate: report.extractedFields.expiryDate ?? null,
         message: [completeness?.message, authority?.message, validity?.message]

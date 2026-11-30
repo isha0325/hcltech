@@ -1,6 +1,15 @@
 import { NextFunction, Request, Response } from 'express';
 import { getSupabaseClient } from '../config/supabase';
 import { checkSessionConsistency } from '../services/consistency.service';
+import type { SessionConsistencyReport } from '../types/verification.types';
+
+function forDisplay(report: SessionConsistencyReport) {
+  return { ...report, documentsCompared: report.comparedDocumentCount, lastCheckedAt: report.checkedAt,
+    overallStatus: report.comparedDocumentCount < 2 ? 'PENDING' : report.isConsistent ? 'CONSISTENT' : 'DISCREPANCY_FOUND',
+    comparisons: report.mismatches.map(m => ({ field: m.field, status: 'MISMATCH', note: m.message,
+      values: m.values.map(value => ({ ...value, documentName: value.category.replace(/_/g, ' ') })) })),
+  };
+}
 
 export async function evaluateSessionConsistency(
   req: Request,
@@ -17,7 +26,7 @@ export async function evaluateSessionConsistency(
       isAdmin
     );
 
-    res.status(200).json({ success: true, data: report, report });
+    res.status(200).json({ success: true, data: report, report: forDisplay(report) });
   } catch (err) {
     next(err);
   }
@@ -46,7 +55,7 @@ export async function getLatestUserConsistency(
         mismatches: [],
         checkedAt: new Date().toISOString(),
       };
-      res.status(200).json({ success: true, report: emptyReport, data: emptyReport });
+      res.status(200).json({ success: true, report: forDisplay(emptyReport), data: emptyReport });
       return;
     }
 
@@ -57,7 +66,7 @@ export async function getLatestUserConsistency(
       isAdmin
     );
 
-    res.status(200).json({ success: true, report, data: report });
+    res.status(200).json({ success: true, report: forDisplay(report), data: report });
   } catch (err) {
     next(err);
   }

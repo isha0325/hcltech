@@ -88,6 +88,12 @@ export async function uploadAndVerifyDocument(
     }
 
     const sessionId = parsed.data.sessionId ?? (await getOrCreateActiveSession(req.user!.userId));
+    if (parsed.data.sessionId) {
+      const { data, error } = await getSupabaseClient().from('onboarding_sessions').select('id')
+        .eq('id', sessionId).eq('user_id', req.user!.userId).maybeSingle();
+      if (error) throw new AppError(500, 'SESSION_FETCH_FAILED', 'Unable to verify session ownership');
+      if (!data) throw new AppError(404, 'SESSION_NOT_FOUND', 'Onboarding session not found');
+    }
 
     const report = await verifyUploadedDocument({
       userId: req.user!.userId,

@@ -108,6 +108,8 @@ class BackendQualityMetrics(BaseModel):
     height: int
     isCropped: bool
     isReadable: bool
+    isLowContrast: bool
+    improvementTips: list[str] = Field(default_factory=list)
     issues: list[str] = Field(default_factory=list)
 
 

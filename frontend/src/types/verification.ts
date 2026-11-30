@@ -16,7 +16,7 @@ export interface DocumentClassificationCheck {
   status: CheckOutcome;
   requestedCategory: string;
   detectedCategory: string;
-  matches: boolean;
+  matches: boolean | null;
   confidence?: number;
   message: string;
   explanation?: string;

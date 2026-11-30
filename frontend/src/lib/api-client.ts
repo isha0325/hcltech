@@ -1,3 +1,22 @@
+import { isClerkConfigured } from "./utils";
+
+async function requestToken(token?: string | null) {
+  if (token || !isClerkConfigured()) return token;
+  const browser = typeof window === "undefined" ? undefined :
+    window as Window & { Clerk?: { session?: { getToken(): Promise<string | null> } | null } };
+  const session = browser?.Clerk?.session;
+  if (session) {
+    let sessionToken: string | null;
+    try {
+      sessionToken = await session.getToken();
+    } catch {
+      throw new ApiClientError("Could not retrieve your sign-in session. Please retry.", { code: "SESSION_TOKEN_UNAVAILABLE" });
+    }
+    if (sessionToken) return sessionToken;
+  }
+  throw new ApiClientError("Sign in to continue.", { status: 401, code: "SIGN_IN_REQUIRED" });
+}
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
   "http://localhost:5000/api";
@@ -35,14 +54,15 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const { timeoutMs = 30000, token, headers, ...fetchOptions } = options;
+  const { timeoutMs = 30000, token: suppliedToken, headers, ...fetchOptions } = options;
+  const token = await requestToken(suppliedToken);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   const mergedHeaders = new Headers(headers);
   if (token) {
     mergedHeaders.set("Authorization", `Bearer ${token}`);
-  } else if (process.env.NODE_ENV !== "production") {
+  } else if (process.env.NODE_ENV !== "production" && !isClerkConfigured()) {
     mergedHeaders.set("x-dev-user-id", "dev-user-1");
     mergedHeaders.set("x-dev-role", "admin");
   }
@@ -117,7 +137,7 @@ export async function apiRequest<T>(
   }
 }
 
-export function uploadFormDataWithProgress<T>(
+export async function uploadFormDataWithProgress<T>(
   endpoint: string,
   formData: FormData,
   options?: {
@@ -126,7 +146,8 @@ export function uploadFormDataWithProgress<T>(
     onProgress?: (percent: number) => void;
   }
 ): Promise<T> {
-  const { token, timeoutMs = 45000, onProgress } = options ?? {};
+  const { timeoutMs = 120000, onProgress } = options ?? {};
+  const token = await requestToken(options?.token);
 
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -135,7 +156,7 @@ export function uploadFormDataWithProgress<T>(
 
     if (token) {
       xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    } else if (process.env.NODE_ENV !== "production") {
+    } else if (process.env.NODE_ENV !== "production" && !isClerkConfigured()) {
       xhr.setRequestHeader("x-dev-user-id", "dev-user-1");
       xhr.setRequestHeader("x-dev-role", "admin");
     }

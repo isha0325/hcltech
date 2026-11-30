@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
 import {
   UploadCloud,
   FileText,
@@ -39,29 +38,24 @@ function StatusBadge({ status }: { status: DocumentRecordStatus }) {
 }
 
 export default function DashboardPage() {
-  const { getToken } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ApiClientError | null>(null);
   const mockMode = isMockModeEnabled();
 
   const loadStats = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const token = await getToken().catch(() => null);
-      const data = await getDashboardStats(token);
+      const data = await getDashboardStats();
       setStats(data);
     } catch (err) {
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Unable to load dashboard statistics from the backend."
-      );
+      setStats(null);
+      setError(err instanceof ApiClientError ? err : new ApiClientError("Unable to load dashboard statistics."));
     } finally {
       setIsLoading(false);
     }
-  }, [getToken]);
+  }, []);
 
   useEffect(() => {
     loadStats();
@@ -80,7 +74,7 @@ export default function DashboardPage() {
             )}
           </div>
           <p className="mt-1 text-sm text-slate-600">
-            Pre-submission document verification powered by Gemini Vision, OpenCV, and deterministic rule checks.
+            Pre-submission document verification with vision classification, OpenCV, and rule checks.
           </p>
         </div>
 
@@ -101,9 +95,11 @@ export default function DashboardPage() {
               <ServerOff className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
               <div>
                 <p className="text-sm font-semibold text-red-900">
-                  Backend Connection Unavailable
+                  {error.status === 401 ? "Sign-in required" : error.isNetworkError ? "Backend Connection Unavailable" : "Dashboard unavailable"}
                 </p>
-                <p className="mt-0.5 text-xs text-red-700">{error}</p>
+                <p className="mt-0.5 text-xs text-red-700">
+                  {error.status === 401 ? "Please sign in again to load your dashboard." : error.message}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -112,7 +108,7 @@ export default function DashboardPage() {
                 Retry
               </Button>
               <Button asChild size="sm">
-                <Link href="/onboarding">Go to Upload</Link>
+                {error.status === 401 ? <Link href="/sign-in">Sign in</Link> : <Link href="/onboarding">Go to Upload</Link>}
               </Button>
             </div>
           </CardContent>

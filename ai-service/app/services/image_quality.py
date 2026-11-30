@@ -87,7 +87,9 @@ def evaluate_image_quality(
         is_cropped_border=is_cropped_border,
     )
 
-    passed = not (is_low_resolution or is_blurry or is_too_dark or is_too_bright or is_low_contrast)
+    # Bright paper can retain sharp, high-contrast text. Surface brightness as
+    # a warning; washed-out scans still fail the contrast check.
+    passed = not (is_low_resolution or is_blurry or is_too_dark or is_low_contrast)
 
     return QualityCheckResult(
         passed=passed,
