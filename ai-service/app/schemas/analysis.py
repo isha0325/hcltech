@@ -74,3 +74,25 @@ class DocumentAnalysisResponse(BaseModel):
     hard_fail_quality: bool = Field(
         description="True when image is unreadable; backend should reject without calling Gemini Vision."
     )
+
+
+class RuleValidationRequest(BaseModel):
+    """Request payload for non-AI rule-based field and date validation (Subproblem 3)."""
+
+    required_fields: list[str] = Field(default_factory=list)
+    extracted_fields: dict[str, Optional[str]] = Field(default_factory=dict)
+    issue_date: Optional[str] = None
+    expiry_date: Optional[str] = None
+    max_age_days: Optional[int] = Field(default=None, ge=1)
+
+
+class RuleValidationResult(BaseModel):
+    """Deterministic validation result for mandatory fields and document dates."""
+
+    passed: bool
+    missing_fields: list[str] = Field(default_factory=list)
+    invalid_dates: list[str] = Field(default_factory=list)
+    is_expired: bool = False
+    is_too_old: bool = False
+    issues: list[str] = Field(default_factory=list)
+    improvement_tips: list[str] = Field(default_factory=list)
