@@ -6,9 +6,9 @@
 
 - **Team Name:** Three.js
 - **Team Members:**
-  - Aanshikesh Rawat
-  - Harsh Vardhan
-  - Isha Khandelwal
+  - Aanshikesh Rawat - Backend + database
+  - Harsh Vardhan - Ai Services and MicroServices
+  - Isha Khandelwal -  FrontEnd + Dynamic Rules
 
 ---
 
@@ -137,6 +137,3 @@ Populate the `.env` files from the planned examples before running:
 
 
 
-Aanshikesh Rawat -  Backend + database
-Harsh Vardhan  - Ai-Service and microservices
-Isha Khandelwal - FrontEnd
