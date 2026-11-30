@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import numpy as np
 import pytesseract
 from pytesseract import Output
@@ -24,8 +26,12 @@ _PASSPORT_PATTERN = re.compile(r"\b[A-Z][0-9]{7}\b")
 
 def extract_ocr_and_patterns(pages: list[np.ndarray], settings: Settings) -> OcrResult:
     """Run Tesseract OCR across decoded pages and extract dates/IDs using regex."""
-    if settings.tesseract_cmd:
-        pytesseract.pytesseract.tesseract_cmd = settings.tesseract_cmd
+    cmd = settings.tesseract_cmd or "tesseract"
+    if cmd == "tesseract" and not shutil.which("tesseract"):
+        win_default = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        if os.path.exists(win_default):
+            cmd = win_default
+    pytesseract.pytesseract.tesseract_cmd = cmd
 
     all_text_parts: list[str] = []
     confidences: list[float] = []

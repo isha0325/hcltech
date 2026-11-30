@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI, GenerativeModel } from "@google/generative-ai";
 
 export const GEMINI_MODEL_NAME =
-  process.env.GEMINI_MODEL_NAME || "gemini-2.5-flash";
+  process.env.GEMINI_MODEL_NAME || process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 let genAIClient: GoogleGenerativeAI | null = null;
 

@@ -42,6 +42,9 @@ export async function apiRequest<T>(
   const mergedHeaders = new Headers(headers);
   if (token) {
     mergedHeaders.set("Authorization", `Bearer ${token}`);
+  } else if (process.env.NODE_ENV !== "production") {
+    mergedHeaders.set("x-dev-user-id", "dev-user-1");
+    mergedHeaders.set("x-dev-role", "admin");
   }
   if (
     !(fetchOptions.body instanceof FormData) &&
@@ -62,17 +65,31 @@ export async function apiRequest<T>(
     const payload = isJson ? await response.json() : await response.text();
 
     if (!response.ok) {
+      const payloadObj =
+        typeof payload === "object" && payload !== null
+          ? (payload as Record<string, unknown>)
+          : null;
+      const errField = payloadObj?.error;
+      const errObj =
+        typeof errField === "object" && errField !== null
+          ? (errField as Record<string, unknown>)
+          : null;
+
       const errorMessage =
-        typeof payload === "object" && payload !== null && "error" in payload
-          ? String((payload as { error: unknown }).error)
-          : typeof payload === "object" && payload !== null && "message" in payload
-            ? String((payload as { message: unknown }).message)
-            : `Request failed with status ${response.status}`;
+        errObj && typeof errObj.message === "string"
+          ? errObj.message
+          : typeof errField === "string"
+            ? errField
+            : payloadObj && typeof payloadObj.message === "string"
+              ? payloadObj.message
+              : `Request failed with status ${response.status}`;
 
       const errorCode =
-        typeof payload === "object" && payload !== null && "code" in payload
-          ? String((payload as { code: unknown }).code)
-          : undefined;
+        errObj && typeof errObj.code === "string"
+          ? errObj.code
+          : payloadObj && typeof payloadObj.code === "string"
+            ? payloadObj.code
+            : undefined;
 
       throw new ApiClientError(errorMessage, {
         status: response.status,
@@ -118,6 +135,9 @@ export function uploadFormDataWithProgress<T>(
 
     if (token) {
       xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    } else if (process.env.NODE_ENV !== "production") {
+      xhr.setRequestHeader("x-dev-user-id", "dev-user-1");
+      xhr.setRequestHeader("x-dev-role", "admin");
     }
 
     xhr.upload.onprogress = (event) => {
@@ -140,16 +160,36 @@ export function uploadFormDataWithProgress<T>(
         return;
       }
 
+      const parsedObj =
+        typeof parsed === "object" && parsed !== null
+          ? (parsed as Record<string, unknown>)
+          : null;
+      const errField = parsedObj?.error;
+      const errObj =
+        typeof errField === "object" && errField !== null
+          ? (errField as Record<string, unknown>)
+          : null;
+
       const errorMessage =
-        typeof parsed === "object" && parsed !== null && "error" in parsed
-          ? String((parsed as { error: unknown }).error)
-          : typeof parsed === "object" && parsed !== null && "message" in parsed
-            ? String((parsed as { message: unknown }).message)
-            : `Upload failed with status ${xhr.status}`;
+        errObj && typeof errObj.message === "string"
+          ? errObj.message
+          : typeof errField === "string"
+            ? errField
+            : parsedObj && typeof parsedObj.message === "string"
+              ? parsedObj.message
+              : `Upload failed with status ${xhr.status}`;
+
+      const errorCode =
+        errObj && typeof errObj.code === "string"
+          ? errObj.code
+          : parsedObj && typeof parsedObj.code === "string"
+            ? parsedObj.code
+            : undefined;
 
       reject(
         new ApiClientError(errorMessage, {
           status: xhr.status,
+          code: errorCode,
         })
       );
     };

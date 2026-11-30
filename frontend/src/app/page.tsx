@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@clerk/nextjs";
 import {
   UploadCloud,
   FileText,
@@ -38,6 +39,7 @@ function StatusBadge({ status }: { status: DocumentRecordStatus }) {
 }
 
 export default function DashboardPage() {
+  const { getToken } = useAuth();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +49,8 @@ export default function DashboardPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await getDashboardStats();
+      const token = await getToken().catch(() => null);
+      const data = await getDashboardStats(token);
       setStats(data);
     } catch (err) {
       setError(
@@ -58,7 +61,7 @@ export default function DashboardPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [getToken]);
 
   useEffect(() => {
     loadStats();

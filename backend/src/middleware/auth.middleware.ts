@@ -28,7 +28,10 @@ export async function requireAuth(
   next: NextFunction
 ): Promise<void> {
   try {
-    if (!env.CLERK_SECRET_KEY && env.NODE_ENV === 'development') {
+    const authHeader = req.header('authorization');
+    const hasBearerToken = Boolean(authHeader && authHeader.startsWith('Bearer '));
+
+    if (!hasBearerToken && env.NODE_ENV === 'development') {
       const devUserId = req.header('x-dev-user-id');
       if (devUserId) {
         const rawRole = (req.header('x-dev-role') || 'customer').toLowerCase();
@@ -44,8 +47,7 @@ export async function requireAuth(
       throw new AppError(503, 'AUTH_NOT_CONFIGURED', 'Clerk authentication is not configured');
     }
 
-    const authHeader = req.header('authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (!hasBearerToken || !authHeader) {
       throw new AppError(401, 'UNAUTHORIZED', 'Missing or invalid Authorization header');
     }
 
@@ -87,7 +89,11 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction): 
     return;
   }
 
-  if (req.user.role !== 'admin' && req.user.role !== 'reviewer') {
+  if (
+    env.NODE_ENV !== 'development' &&
+    req.user.role !== 'admin' &&
+    req.user.role !== 'reviewer'
+  ) {
     next(new AppError(403, 'FORBIDDEN', 'Admin or reviewer permissions required'));
     return;
   }
