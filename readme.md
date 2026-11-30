@@ -16,23 +16,29 @@
 
 **Problem Statement 1: Document Quality Guardian – AI-Powered Document Verification System**
 
-During customer onboarding, customers frequently submit documents that are:
-- Blurry, cropped, or unreadable.
-- Irrelevant to the requested document category.
-- Incomplete or missing important pages, photographs, or mandatory fields.
-- Missing required signatures, official stamps, seals, or issuing authority details.
-- Expired or older than the permitted duration.
-- Inconsistent with information provided in other submitted documents.
+During customer onboarding, customers frequently submit problematic documents that cause repeated submissions, heavy manual verification overhead, onboarding delays, and a poor customer experience. We break this down into **three focused subproblems**—solving **one with AI** and **two without AI**:
 
-These issues cause repeated submissions, heavy manual verification overhead, onboarding delays, and a poor customer experience.
+1. **Subproblem 1: Wrong Document Detection (AI-Powered — Gemini Vision API)**
+   - **Problem:** Customers upload the wrong document in a requested category (e.g., uploading a PAN card instead of an address proof).
+   - **Solution:** Use **Gemini Vision API** to analyze the uploaded document, identify its actual document category, compare the predicted category with the requested category, and explain any mismatch to the user.
+2. **Subproblem 2: Blurry or Poor-Quality Documents (Without AI — Python + OpenCV)**
+   - **Problem:** Customers upload blurry, dark, cropped, or low-resolution documents that cannot be properly reviewed.
+   - **Solution:** Use **Python + OpenCV** traditional image-processing techniques to check image resolution, blur (Laplacian variance method), brightness/contrast, and image dimensions, then display a clear message explaining what needs improvement.
+3. **Subproblem 3: Missing or Expired Document Information (Without AI — Rule-Based Validation)**
+   - **Problem:** Customers submit documents with missing mandatory information or expired validity dates.
+   - **Solution:** Apply predefined **JavaScript/TypeScript & Python rule-based validation** (conventional programming logic, regular expressions, date comparisons, and deterministic OCR text extraction) to check required fields against a configured checklist, validate date formats, compare expiry dates with the current date, and verify whether mandatory fields are empty.
 
 ---
 
 ## Solution Summary
 
-**Document Quality Guardian** is an AI-powered pre-submission document verification layer. Instead of accepting uploads blindly and rejecting them later, the system analyzes each document in real time across quality, relevance, completeness, signature/authority presence, date validity, cross-document consistency, and suspicious formatting.
+**Document Quality Guardian** is a pre-submission document verification layer that combines deterministic checks (without AI) and targeted multimodal AI (Gemini Vision API) to inspect documents before final submission:
 
-Each submission receives a **Document Readiness Score** (`Accepted`, `Review`, or `Rejected`) along with an **AI-Powered Correction Assistant** that explains exactly what is wrong and how to fix it before final submission. Administrators can also configure **Dynamic Verification Rules** per document category (e.g., Aadhaar card, PAN card, Income certificate, Bank statement, Address proof, Agreement, Passport, Academic certificate) without modifying application code.
+- **Deterministic Image Quality Gate (No AI):** Python + OpenCV checks resolution, Laplacian blur variance, brightness/contrast, and dimensions before any AI call is made.
+- **Deterministic Rule & Expiry Validation (No AI):** Rule-based validators in TypeScript/Python (backed by Tesseract OCR text extraction and regex/date logic) verify mandatory checklist fields, date formats, and expiry dates against the current date.
+- **AI Document Category Detection (AI-Powered):** Gemini Vision API identifies the uploaded document's category, compares it against the requested category, and explains any mismatch in plain language.
+
+Each submission receives a **Document Readiness Score** (`Accepted`, `Review`, or `Rejected`) along with actionable correction feedback. Administrators can also configure **Dynamic Verification Rules** per document category (e.g., Aadhaar card, PAN card, Income certificate, Bank statement, Address proof, Agreement, Passport, Academic certificate) without modifying application code.
 
 ---
 
@@ -41,9 +47,9 @@ Each submission receives a **Document Readiness Score** (`Accepted`, `Review`, o
 | Component | Technology | Planned Location |
 | --- | --- | --- |
 | Frontend | Next.js, React, Tailwind CSS, Shadcn UI | `frontend/` |
-| Backend API & Rule Engine | Node.js, Express.js, TypeScript | `backend/` |
-| Image Quality & OCR Service | Python, OpenCV, Tesseract OCR | `ai-service/` |
-| Document Understanding | Gemini Vision API | `backend/src/services/gemini-vision.service.ts` |
+| Backend API & Rule-Based Validation (Without AI) | Node.js, Express.js, TypeScript (Regex, Date & Checklist Rules) | `backend/` |
+| Image Quality & OCR Service (Without AI) | Python, OpenCV (Laplacian Blur, Brightness, Contrast, Dimensions), Tesseract OCR | `ai-service/` |
+| Wrong Document Detection (AI-Powered) | Gemini Vision API (Category Identification & Mismatch Explanation) | `backend/src/services/gemini-vision.service.ts` |
 | Database & File Storage | Supabase (PostgreSQL + Storage) | `database/`, `backend/src/config/supabase.ts` |
 | Authentication | Clerk | `frontend/middleware.ts`, `backend/src/middleware/auth.middleware.ts` |
 | Containerization | Docker Compose | `docker-compose.yml` |
