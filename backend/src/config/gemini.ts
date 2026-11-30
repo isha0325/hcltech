@@ -1,29 +1,35 @@
-import { GoogleGenerativeAI, GenerativeModel } from '@google/generative-ai';
-import { env } from './env';
-import { AppError } from '../middleware/error.middleware';
+import { GoogleGenerativeAI, GenerativeModel } from "@google/generative-ai";
 
-let genAI: GoogleGenerativeAI | null = null;
+export const GEMINI_MODEL_NAME =
+  process.env.GEMINI_MODEL_NAME || "gemini-2.5-flash";
+
+let genAIClient: GoogleGenerativeAI | null = null;
 
 /**
- * Returns a configured Gemini GenerativeModel instance for multimodal document analysis.
+ * Return a lazily initialized Gemini client using GEMINI_API_KEY from environment.
  */
-export function getGeminiModel(): GenerativeModel {
-  if (!env.GEMINI_API_KEY) {
-    throw new AppError(
-      503,
-      'GEMINI_NOT_CONFIGURED',
-      'GEMINI_API_KEY is missing in environment configuration'
-    );
+export function getGeminiClient(): GoogleGenerativeAI {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured in environment variables.");
   }
 
-  if (!genAI) {
-    genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+  if (!genAIClient) {
+    genAIClient = new GoogleGenerativeAI(apiKey);
   }
 
-  return genAI.getGenerativeModel({
-    model: env.GEMINI_MODEL,
+  return genAIClient;
+}
+
+/**
+ * Return a configured Gemini Vision GenerativeModel instance with JSON output enabled.
+ */
+export function getGeminiVisionModel(): GenerativeModel {
+  const client = getGeminiClient();
+  return client.getGenerativeModel({
+    model: GEMINI_MODEL_NAME,
     generationConfig: {
-      responseMimeType: 'application/json',
+      responseMimeType: "application/json",
       temperature: 0.1,
     },
   });
