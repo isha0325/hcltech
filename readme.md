@@ -133,3 +133,10 @@ Populate the `.env` files from the planned examples before running:
 3. **No Official Registry Verification:** Suspicious-document and authority checks rely on visual/text heuristics (e.g., font inconsistencies, stamp/signature presence) and do not verify documents against external government databases (such as UIDAI or Income Tax/PAN registries).
 4. **Rule Maintenance Overhead:** Non-standard or newly introduced document formats require administrators to configure custom rules or fall back to manual review.
 5. **Processing Latency & API Cost:** Running OpenCV, Tesseract OCR, and Gemini Vision sequentially on multi-page documents increases per-upload latency and external API usage costs.
+
+
+
+
+Aanshikesh Rawat -  Backend + database
+Harsh Vardhan  - Ai-Service and microservices
+Isha Khandelwal - FrontEnd
