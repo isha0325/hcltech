@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # Default non-AI OpenCV image quality thresholds
     min_blur_variance: float = 100.0
     min_brightness: float = 55.0
-    max_brightness: float = 215.0
+    max_brightness: float = 242.0
     min_contrast: float = 30.0
     min_width_px: int = 600
     min_height_px: int = 400
