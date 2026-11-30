@@ -22,8 +22,8 @@ During our initial 90-minute discovery phase, our team explored three distinct c
           ▼                                 ▼                                ▼
 ┌──────────────────┐             ┌──────────────────┐             ┌──────────────────┐
 │  Candidate #1    │             │   Candidate #2   │             │   Candidate #3   │
-│ Document Quality │             │ Biometric Video  │             │ Form Data Entry  │
-│ Guardian (CV/AI) │             │  & Liveness KYC  │             │ & Auto-Fill Sync │
+│ Document Quality │             │   OnboardLens    │             │ Silent Drop-Off  │
+│ Guardian (CV/AI) │             │ (Conversational) │             │    Detector      │
 │  [SELECTED]      │             │     [PARKED]     │             │     [PARKED]     │
 └──────────────────┘             └──────────────────┘             └──────────────────┘
 ```
@@ -48,37 +48,33 @@ During our initial 90-minute discovery phase, our team explored three distinct c
 
 ---
 
-### Candidate Problem 2 (Parked): Video KYC Scheduling & Real-Time Liveness Drop-off
-- **Description:** Synchronous Video KYC (V-KYC) processes require customers to join a live video session with an agent or complete algorithmic liveness checks (head turns, blink detection). Customers drop off due to poor network bandwidth, agent unavailability during peak hours, and algorithmic false rejections caused by ambient lighting or glare.
+### Candidate Problem 2 (Parked): OnboardLens – AI-Powered Conversational Customer Onboarding
+- **Tagline:** *Know Before You Apply. Speak Instead of Filling Forms.*
+- **Description:** Traditional customer onboarding systems require customers to start applications without knowing the required documents, discover eligibility issues only after completing lengthy forms, repeatedly enter the same information, and navigate complicated forms. Language barriers and limited digital literacy (especially for elderly users) lead to incomplete applications, rejection, unnecessary delays, and abandonment.
+- **Proposed Solution:** An AI-powered conversational onboarding platform (combining OnboardLens and OnboardVoice) that understands customer requirements, checks preliminary eligibility, generates personalized document checklists, and allows customers to complete onboarding by speaking or typing in their preferred language (e.g., Hindi, English, or other supported regional languages).
 - **Who Experiences It:**
-  - **Remote Customers:** Struggling with intermittent mobile connectivity or unable to schedule calls during business hours.
-  - **KYC Officers:** Bound by real-time scheduling constraints, leading to idle capacity during off-peak hours and severe backlogs during peak traffic.
-- **Why It Matters:**
-  - Drop-off rates during synchronous video calls can reach 30–50% due to friction and scheduling mismatches.
-- **Supporting Evidence & Observations:**
-  - V-KYC requires high-speed streaming infrastructure and real-time human staffing, which does not scale elastically.
-- **Assumptions & Unknowns:**
-  - *Assumption:* Asynchronous biometric video recording could replace synchronous calls.
-  - *Unknown:* Regulatory mandates in India (RBI/UIDAI) strictly govern V-KYC procedures, limiting the scope for pure client-side automated workarounds without heavy regulatory certification.
+  - **End Customers (including elderly users and customers with limited digital literacy or language barriers):** Struggle with complicated forms, unclear requirements, and repetitive data entry.
+  - **Onboarding & Support Teams:** Handle incomplete applications, rejections, and queries that could be resolved upfront through guided pre-onboarding assessment.
+- **Core Capabilities & Architecture:**
+  - Multilingual voice-based onboarding (Whisper API / Web Speech API, Browser Speech Synthesis API), intelligent intent detection, pre-eligibility assessment (JSON + JavaScript rule engine), personalized document checklist, automatic form filling, adaptive questioning engine, customer readiness score, alternative document recommendation, save and resume onboarding, and intelligent human assistance handoff.
+  - Integrates with **Document Quality Guardian** (Tesseract OCR / Gemini Vision + OpenCV) on a Next.js / Express.js / Supabase / Clerk stack.
 - **Why We Parked It:**
-  - V-KYC is typically the final step after document submission. If the customer's supporting documents are defective or invalid, conducting a video KYC session is futile. Solving the document quality bottleneck has higher leverage and immediate impact.
+  - OnboardLens explicitly relies on **Document Quality Guardian** as its underlying document analysis and verification layer. Solving document quality, relevance, completeness, and consistency first provides the foundational verification engine that conversational onboarding depends on.
 
 ---
 
-### Candidate Problem 3 (Parked): Manual Form-Field Re-Keying & Cognitive Fatigue
-- **Description:** Customers are asked to manually fill out 30+ form fields (addresses, identification numbers, employer details, bank account numbers) that are already printed on the documents they are uploading, leading to cognitive fatigue, typographic mistakes, and discrepancies between entered form data and document contents.
+### Candidate Problem 3 (Parked): Silent Drop-Off Detector – AI-Powered Customer Journey Intelligence
+- **Tagline:** *Understand Why Customers Leave Before You Lose Them.*
+- **Description:** Customers frequently start onboarding applications but abandon them before completion due to lengthy and complicated forms, missing or unavailable documents, confusing questions, repeated document verification failures, technical errors or slow-loading pages, language barriers, unexpected eligibility requirements, and lack of assistance at critical stages. Traditional analytics show *where* customers leave, but not *why* they leave or how to prevent it.
+- **Proposed Solution:** An AI-powered customer journey intelligence system that monitors onboarding interactions in real time, detects customer difficulties, identifies likely abandonment reasons, assesses drop-off risk (Low / Medium / High), offers proactive AI assistance, and recommends actionable improvements to organizations.
 - **Who Experiences It:**
-  - **First-Time Applicants:** Frustrated by repetitive data entry across long multi-step web forms.
-  - **Data Auditing Teams:** Forced to cross-check manually typed form values against document attachments line by line.
-- **Why It Matters:**
-  - High form complexity directly correlates with funnel drop-off; manual typing introduces avoidable transcription errors.
-- **Supporting Evidence & Observations:**
-  - Most identification documents contain standardized layouts or Machine Readable Zones (MRZ) that can be extracted automatically.
-- **Assumptions & Unknowns:**
-  - *Assumption:* Auto-populating form fields directly from OCR/vision extraction will speed up onboarding.
-  - *Unknown:* Handling complex or unstructured documents (e.g., rental agreements or handwritten certificates) where field boundaries are ambiguous.
+  - **End Customers:** Abandon applications when encountering repeated document verification failures, confusing instructions, technical errors, or lack of timely assistance.
+  - **Organisations & Product/Operations Teams:** Lack visibility into the root causes of abandonment, high-risk onboarding stages, and document-related friction.
+- **Core Capabilities & Architecture:**
+  - Real-time customer journey tracking (custom JavaScript event tracker), AI-powered abandonment reason detection (Gemini API), predictive drop-off detection, proactive AI assistance, document-related friction detection, customer journey heatmap, intelligent micro-feedback, AI-generated business recommendations, intelligent application recovery (Inngest + Resend), technical failure detection, and an Employee Intelligence Dashboard (Recharts, Supabase Realtime / Socket.IO).
+  - Built on Next.js, Express.js, Supabase/PostgreSQL, and Clerk/Supabase Auth.
 - **Why We Parked It:**
-  - Form pre-fill is a convenience feature, but if the underlying document uploaded is unreadable, expired, or forged, auto-fill propagates corrupted data. The document verification and validation layer must be solved first as the foundational trust primitive.
+  - Repeated document verification failures and unavailable documents are major drivers of onboarding friction. Addressing pre-submission document verification first directly reduces a primary root cause of silent drop-offs before adding journey-wide behavioral telemetry and recovery analytics.
 
 ---
 
@@ -137,8 +133,8 @@ During our initial 90-minute discovery phase, our team explored three distinct c
 
 | Candidate Problem | Reason for Parking | Future Roadmap / Next Steps |
 | :--- | :--- | :--- |
-| **Candidate #2: Biometric Video & Liveness KYC** | Document verification is a strict prerequisite for identity proofing. Video KYC requires separate regulatory infrastructure (RBI/UIDAI compliance) and WebRTC streaming. | **Post-Stage 3 Integration:** Connect Document Quality Guardian's extracted photo and name fields to an asynchronous liveness verification microservice. |
-| **Candidate #3: Form Auto-Fill & Field Sync** | Dependent upon having high-accuracy, grounded document extraction. Building auto-fill before robust quality gatekeeping leads to garbage-in, garbage-out data entry. | **Stage 4 Enhancement:** Leverage the structured JSON extracted by Gemini Vision and Tesseract OCR to automatically pre-populate onboarding form fields. |
+| **Candidate #2: OnboardLens – AI-Powered Conversational Customer Onboarding** | Relies on **Document Quality Guardian** as its document analysis and verification layer. Building the document verification engine first establishes the foundational check for readability, relevance, completeness, expiry, signatures, and authority details. | Integrate OnboardLens/OnboardVoice (multilingual voice/chat, pre-eligibility rule engine, personalized checklists, and auto-form filling) on top of Document Quality Guardian. |
+| **Candidate #3: Silent Drop-Off Detector – AI-Powered Customer Journey Intelligence** | Repeated document verification failures and missing documents are core causes of onboarding abandonment. Solving pre-submission document quality first directly addresses that friction before layering journey-wide tracking and recovery. | Add real-time journey event tracking, drop-off risk assessment, proactive AI assistance, and the Employee Intelligence Dashboard to monitor and recover stalled sessions. |
 
 ---
 
