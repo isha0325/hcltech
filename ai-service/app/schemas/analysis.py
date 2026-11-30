@@ -96,3 +96,45 @@ class RuleValidationResult(BaseModel):
     is_too_old: bool = False
     issues: list[str] = Field(default_factory=list)
     improvement_tips: list[str] = Field(default_factory=list)
+
+
+class BackendQualityMetrics(BaseModel):
+    """CamelCase image quality schema matching backend/src/types/verification.types.ts."""
+
+    blurScore: float
+    brightness: float
+    contrast: float
+    width: int
+    height: int
+    isCropped: bool
+    isReadable: bool
+    issues: list[str] = Field(default_factory=list)
+
+
+class BackendOcrExtraction(BaseModel):
+    """CamelCase OCR schema matching backend/src/types/verification.types.ts."""
+
+    rawText: str
+    confidence: float
+    extractedDates: list[str] = Field(default_factory=list)
+    detectedIds: list[str] = Field(default_factory=list)
+    wordCount: int
+
+
+class BackendTamperingSignals(BaseModel):
+    """CamelCase tampering schema matching backend/src/types/verification.types.ts."""
+
+    isSuspicious: bool
+    elaScore: float
+    fontInconsistencyScore: float
+    duplicateDetected: bool
+    reasons: list[str] = Field(default_factory=list)
+
+
+class BackendCvOcrAnalysisResponse(BaseModel):
+    """CamelCase response schema matching CvOcrAnalysisResponse in backend."""
+
+    quality: BackendQualityMetrics
+    ocr: BackendOcrExtraction
+    tampering: BackendTamperingSignals
+    pageCount: int

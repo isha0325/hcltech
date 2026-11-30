@@ -100,3 +100,20 @@ def test_analyze_endpoint_hard_fails_blurry_upload() -> None:
     assert body["hard_fail_quality"] is True
     assert body["quality"]["is_blurry"] is True
     assert body["ocr"] is None
+
+
+def test_backend_compatible_analyze_endpoint() -> None:
+    crisp = _make_crisp_document_image()
+    blurry = cv2.GaussianBlur(crisp, (31, 31), 10.0)
+    png_bytes = _encode_png(blurry)
+
+    resp = client.post(
+        "/api/analyze",
+        files={"file": ("blurry.png", png_bytes, "image/png")},
+        data={"thresholds": '{"minBlurVariance": 100, "minBrightness": 55, "maxBrightness": 215}'},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["quality"]["isReadable"] is False
+    assert body["pageCount"] == 1
+    assert len(body["quality"]["issues"]) >= 1
