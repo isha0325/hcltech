@@ -8,10 +8,16 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from app.core.config import Settings, get_settings
-from app.schemas.analysis import DocumentAnalysisResponse, QualityThresholds
+from app.schemas.analysis import (
+    DocumentAnalysisResponse,
+    QualityThresholds,
+    RuleValidationRequest,
+    RuleValidationResult,
+)
 from app.services.image_quality import evaluate_image_quality
 from app.services.ocr_extractor import extract_ocr_and_patterns
 from app.services.preprocessor import decode_document_bytes
+from app.services.rule_validator import validate_document_rules
 from app.services.tampering_detector import analyze_tampering
 
 router = APIRouter()
@@ -94,6 +100,14 @@ async def analyze_document(
         tampering=tampering_result,
         hard_fail_quality=False,
     )
+
+
+@router.post("/api/v1/validate-rules", response_model=RuleValidationResult, tags=["Validation"])
+def validate_rules_endpoint(payload: RuleValidationRequest) -> RuleValidationResult:
+    """
+    Non-AI rule-based validation for Subproblem 3 (missing fields and expired dates).
+    """
+    return validate_document_rules(payload)
 
 
 def _parse_thresholds(thresholds_json: Optional[str]) -> Optional[QualityThresholds]:
