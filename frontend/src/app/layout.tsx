@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ClerkLoaded, ClerkProvider, UserButton } from "@clerk/nextjs";
+import { ClerkProvider, UserButton } from "@clerk/nextjs";
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { isClerkConfigured } from "@/lib/utils";
@@ -20,7 +20,7 @@ export default function RootLayout({
   const content = (
     <AppShell
       clerkEnabled={clerkEnabled}
-      userSlot={clerkEnabled ? <UserButton afterSignOutUrl="/sign-in" /> : undefined}
+      userSlot={clerkEnabled ? <UserButton /> : undefined}
     >
       {children}
     </AppShell>
@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        {clerkEnabled ? <ClerkProvider><ClerkLoaded>{content}</ClerkLoaded></ClerkProvider> : content}
+        {clerkEnabled ? <ClerkProvider afterSignOutUrl="/sign-in">{content}</ClerkProvider> : content}
       </body>
     </html>
   );
